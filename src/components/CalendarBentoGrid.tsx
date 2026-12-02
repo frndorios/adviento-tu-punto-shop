@@ -94,11 +94,34 @@ function OpenedDoorPreview({
   )
 }
 
+function SparkleStar({
+  className,
+  style,
+}: {
+  className?: string
+  style?: React.CSSProperties
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      style={style}
+      className={`door-sparkle pointer-events-none absolute ${className || ''}`}
+    >
+      <path
+        d="M12 1 L14.4 9.6 L23 12 L14.4 14.4 L12 23 L9.6 14.4 L1 12 L9.6 9.6 Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
 function DoorTile({
   spec,
   calendar,
   opened,
   forceUnlockAll,
+  highlightRole,
   shaking,
   onClick,
 }: {
@@ -106,6 +129,7 @@ function DoorTile({
   calendar: AdventCalendar
   opened: boolean
   forceUnlockAll?: boolean
+  highlightRole: 'ready' | 'upcoming' | null
   shaking: boolean
   onClick: () => void
 }) {
@@ -113,8 +137,14 @@ function DoorTile({
   const variant = theme.doorVariants[spec.variantIndex]
   const door = calendar.doors[spec.day]
   const filled = isDoorFilled(door)
-  const { unlocked, isToday } = isDoorUnlocked(calendar, spec.day, { forceUnlockAll })
+  const { unlocked, isToday, daysLeft } = isDoorUnlocked(calendar, spec.day, { forceUnlockAll })
   const isStar = spec.day === 24
+
+  // Deterministic staggered delays so boxes shimmer organically like warm fairy lights
+  const sheenDelay = `${((spec.day * 1.17) % 6.8).toFixed(2)}s`
+  const sparkleDelayA = `${((spec.day * 0.73) % 3.6).toFixed(2)}s`
+  const sparkleDelayB = `${(((spec.day + 5) * 0.91) % 3.6).toFixed(2)}s`
+  const sparkleColor = spec.variantIndex < 2 ? 'text-[#fff4cc]' : 'text-[#d4a038]'
 
   // Responsive placement: on desktop lg: use exact Bento 8x4 coordinates; on mobile use clean responsive grid
   const desktopStyle: React.CSSProperties = {
@@ -123,6 +153,8 @@ function DoorTile({
     ['--row-start' as string]: spec.rowStart,
     ['--row-span' as string]: spec.rowSpan,
   }
+
+  const isHighlightedNext = highlightRole !== null
 
   return (
     <button
@@ -135,32 +167,50 @@ function DoorTile({
         // Mobile span rules: Day 24 spans 2 columns on mobile; desktop uses CSS vars
         isStar ? 'col-span-2 min-h-[140px] md:col-span-3' : 'min-h-[96px] sm:min-h-[108px]',
         'lg:[grid-column:var(--col-start)/span_var(--col-span)] lg:[grid-row:var(--row-start)/span_var(--row-span)] lg:min-h-0',
-        unlocked ? 'cursor-pointer hover:-translate-y-0.5 hover:brightness-105' : 'cursor-not-allowed opacity-90',
-        isToday && unlocked && !opened ? 'animate-glow-pulse' : '',
+        unlocked ? 'cursor-pointer hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]' : 'cursor-not-allowed opacity-92',
+        isHighlightedNext ? 'z-20 animate-next-door' : isToday && unlocked && !opened ? 'animate-glow-pulse' : '',
         shaking ? 'animate-shake' : '',
       ].join(' ')}
     >
       {opened && filled ? (
         <div
-          className="h-full w-full rounded-[14px] p-[2px]"
+          className="relative h-full w-full rounded-[14px] p-[2px]"
           style={{
             background: `linear-gradient(135deg, ${theme.goldSoft}, ${theme.gold})`,
           }}
         >
           <OpenedDoorPreview door={door} day={spec.day} isStar={isStar} />
+          <span className="door-sheen-bar opacity-40" style={{ animationDelay: sheenDelay }} aria-hidden="true" />
         </div>
       ) : isStar ? (
         /* Day 24 · LA ESTRELLA golden showcase card */
         <div
           className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[14px] p-4 sm:p-5"
           style={{
-            background: 'linear-gradient(135deg, #f3dc98 0%, #dfb964 52%, #c9993c 100%)',
-            boxShadow: 'inset 0 0 0 2px rgba(255, 246, 214, 0.7), 0 12px 30px -12px rgba(0,0,0,0.45)',
+            background: 'linear-gradient(135deg, #f5e09f 0%, #dfb964 52%, #c9993c 100%)',
+            boxShadow: 'inset 0 0 0 2px rgba(255, 246, 214, 0.75), 0 12px 30px -12px rgba(0,0,0,0.45)',
           }}
         >
-          <div className="flex items-start justify-between">
+          {/* Metallic golden sweep + sparkles */}
+          <span
+            aria-hidden="true"
+            className={`door-sheen-bar ${highlightRole === 'ready' ? 'door-sheen-fast' : ''}`}
+            style={{ animationDelay: '0.6s' }}
+          />
+          <SparkleStar className="top-6 left-1/2 h-4 w-4 text-[#fffdf2]" style={{ animationDelay: sparkleDelayA }} />
+          <SparkleStar className="bottom-10 left-1/3 h-3 w-3 text-[#fff7d1]" style={{ animationDelay: sparkleDelayB }} />
+
+          <div className="relative z-10 flex items-start justify-between">
             <span className="font-serif-display text-4xl font-medium leading-none text-[#2c1506] sm:text-5xl">24</span>
-            {isToday ? (
+            {highlightRole === 'ready' ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#5a0d1a] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#fecd65] shadow-sm">
+                <Sparkles className="h-3 w-3" /> {isToday ? 'Hoy' : 'Abrir'}
+              </span>
+            ) : highlightRole === 'upcoming' ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fffaf0]/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#5a0d1a] shadow-sm">
+                <Lock className="h-3 w-3" /> {daysLeft === 1 ? 'Mañana' : 'Próxima'}
+              </span>
+            ) : isToday ? (
               <span className="rounded-full bg-[#fffaf0] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#5a0d1a] shadow-sm">
                 HOY
               </span>
@@ -188,7 +238,7 @@ function DoorTile({
             <circle cx="60" cy="60" r="8" fill="#dfb964" />
           </svg>
 
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#4b280b]/85">La estrella</p>
+          <p className="relative z-10 text-[11px] font-bold uppercase tracking-[0.16em] text-[#4b280b]/85">La estrella</p>
         </div>
       ) : (
         /* Gift-wrapped door 1..23 */
@@ -197,9 +247,30 @@ function DoorTile({
           style={{
             backgroundColor: variant.bg,
             color: variant.text,
-            boxShadow: `inset 0 0 0 1.5px ${theme.gold}88, 0 8px 18px -10px rgba(0,0,0,0.45)`,
+            boxShadow: isHighlightedNext
+              ? `inset 0 0 0 2px #fecd65, 0 10px 24px -8px rgba(0,0,0,0.5)`
+              : `inset 0 0 0 1.5px ${theme.gold}88, 0 8px 18px -10px rgba(0,0,0,0.45)`,
           }}
         >
+          {/* Ambient staggered diagonal sheen */}
+          <span
+            aria-hidden="true"
+            className={`door-sheen-bar ${highlightRole === 'ready' ? 'door-sheen-fast' : ''}`}
+            style={{ animationDelay: highlightRole === 'ready' ? '0.2s' : sheenDelay }}
+          />
+
+          {/* Delicate twinkling starlight sparkles */}
+          <SparkleStar
+            className={`top-2 left-2.5 h-3 w-3 ${sparkleColor}`}
+            style={{ animationDelay: sparkleDelayA }}
+          />
+          {(spec.day % 2 === 0 || isHighlightedNext) && (
+            <SparkleStar
+              className={`right-2.5 bottom-2.5 h-2.5 w-2.5 ${sparkleColor}`}
+              style={{ animationDelay: sparkleDelayB }}
+            />
+          )}
+
           {/* Vertical & Horizontal golden ribbons */}
           <span
             aria-hidden="true"
@@ -228,9 +299,17 @@ function DoorTile({
             <circle cx="22" cy="13" r="4.2" fill="#f9e6b3" stroke={variant.ribbon} strokeWidth="1" />
           </svg>
 
-          {/* Top-right indicator: lock if future, dot if filled & available */}
+          {/* Top-right indicator: highlighted badge / lock / dot */}
           <div className="relative z-10 flex justify-end">
-            {!unlocked ? (
+            {highlightRole === 'ready' ? (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#fecd65] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#1c1b1b] shadow-sm">
+                <Sparkles className="h-2.5 w-2.5" /> {isToday ? 'Hoy' : 'Abrir'}
+              </span>
+            ) : highlightRole === 'upcoming' ? (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#fffaf0] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#5a0d1a] shadow-sm">
+                <Lock className="h-2.5 w-2.5" /> {daysLeft === 1 ? 'Mañana' : 'Próxima'}
+              </span>
+            ) : !unlocked ? (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 backdrop-blur-[2px]">
                 <Lock className="h-3 w-3 opacity-85" />
               </span>
@@ -267,6 +346,42 @@ export function CalendarBentoGrid({
   const [lockedToast, setLockedToast] = useState<string | null>(null)
   const openedSet = new Set(openedDays)
 
+  // Determine the single protagonist door to gently pulse so the recipient spots it immediately:
+  // 1) Today's door if unlocked & not opened yet
+  // 2) Else the earliest unlocked door not opened yet (e.g. Door 1, then Door 2, etc.)
+  // 3) Else the nearest upcoming locked door (tomorrow / next day)
+  let highlightedDay: number | null = null
+  let highlightKind: 'ready' | 'upcoming' | null = null
+
+  for (let d = 1; d <= 24; d++) {
+    const st = isDoorUnlocked(calendar, d, { forceUnlockAll })
+    if (st.unlocked && st.isToday && !openedSet.has(d)) {
+      highlightedDay = d
+      highlightKind = 'ready'
+      break
+    }
+  }
+  if (highlightedDay === null) {
+    for (let d = 1; d <= 24; d++) {
+      const st = isDoorUnlocked(calendar, d, { forceUnlockAll })
+      if (st.unlocked && !openedSet.has(d)) {
+        highlightedDay = d
+        highlightKind = 'ready'
+        break
+      }
+    }
+  }
+  if (highlightedDay === null) {
+    for (let d = 1; d <= 24; d++) {
+      const st = isDoorUnlocked(calendar, d, { forceUnlockAll })
+      if (!st.unlocked) {
+        highlightedDay = d
+        highlightKind = 'upcoming'
+        break
+      }
+    }
+  }
+
   const handleTileClick = (day: number) => {
     const status = isDoorUnlocked(calendar, day, { forceUnlockAll })
     if (!status.unlocked) {
@@ -285,7 +400,7 @@ export function CalendarBentoGrid({
         particleCount: 110,
         spread: 85,
         origin: { y: 0.6 },
-        colors: ['#f3d68f', '#b3122e', '#ffffff', '#e6c27a', '#2c8a57'],
+        colors: ['#fecd65', '#b3122e', '#ffffff', '#e6c27a', '#2c8a57'],
       })
     }
     onOpenDoor(day)
@@ -306,6 +421,7 @@ export function CalendarBentoGrid({
             calendar={calendar}
             opened={openedSet.has(spec.day)}
             forceUnlockAll={forceUnlockAll}
+            highlightRole={spec.day === highlightedDay ? highlightKind : null}
             shaking={shakingDay === spec.day}
             onClick={() => handleTileClick(spec.day)}
           />
@@ -316,7 +432,7 @@ export function CalendarBentoGrid({
       {lockedToast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#e6c27a]/60 bg-[#2a1014]/95 px-5 py-2.5 text-center text-sm font-semibold text-[#fbf3e8] shadow-xl backdrop-blur-md"
+          className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#fecd65]/60 bg-[#1c1b1b]/95 px-5 py-2.5 text-center text-sm font-semibold text-[#f9f8f6] shadow-xl backdrop-blur-md"
         >
           {lockedToast}
         </div>

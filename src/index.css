@@ -57,14 +57,48 @@
   50% { box-shadow: 0 0 0 2px rgba(243, 214, 143, 0.95), 0 0 36px rgba(243, 214, 143, 0.45); }
 }
 
+/* Highlighted next/ready door gentle heartbeat + golden halo */
+@keyframes next-door-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgba(254, 205, 101, 0.85), 0 0 22px rgba(254, 205, 101, 0.35);
+  }
+  50% {
+    transform: scale(1.032);
+    box-shadow: 0 0 0 3px rgba(255, 232, 163, 1), 0 0 36px rgba(254, 205, 101, 0.68);
+  }
+}
+
+/* Soft satin diagonal sheen across wrapped gift doors (GPU transform only) */
+@keyframes door-sheen {
+  0%, 72% {
+    transform: translateX(-160%) skewX(-24deg);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(260%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+/* Delicate 4-point star twinkle on gift boxes */
+@keyframes sparkle-twinkle {
+  0%, 100% {
+    opacity: 0.12;
+    transform: scale(0.65) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15) rotate(22deg);
+  }
+}
+
 @keyframes modal-in {
   from { opacity: 0; transform: scale(0.95) translateY(12px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@keyframes unwrap-out {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.08); }
 }
 
 .animate-float-slow {
@@ -77,6 +111,43 @@
 
 .animate-glow-pulse {
   animation: glow-pulse 2.6s ease-in-out infinite;
+}
+
+.animate-next-door {
+  animation: next-door-heartbeat 2.2s ease-in-out infinite;
+}
+
+.door-sheen-bar {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 220, 0.08) 30%,
+    rgba(255, 243, 196, 0.38) 50%,
+    rgba(255, 248, 220, 0.08) 70%,
+    transparent 100%
+  );
+  animation: door-sheen 7.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.door-sheen-fast {
+  animation-duration: 3.4s;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 220, 0.14) 30%,
+    rgba(255, 246, 206, 0.58) 50%,
+    rgba(255, 248, 220, 0.14) 70%,
+    transparent 100%
+  );
+}
+
+.door-sparkle {
+  animation: sparkle-twinkle 3.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .animate-modal-in {
@@ -118,7 +189,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
-  .animate-glow-pulse {
+  .animate-glow-pulse,
+  .animate-next-door,
+  .door-sheen-bar,
+  .door-sparkle {
     animation: none !important;
   }
 }
