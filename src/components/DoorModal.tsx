@@ -151,7 +151,18 @@ export function DoorModal({ calendar, day, onClose, onNavigateDay, canNavigateTo
           )}
 
           {/* Voucher / Coupon */}
-          {door.voucher?.title?.trim() && <VoucherTicket voucher={door.voucher} senderName={calendar.senderName} />}
+          {door.voucher?.title?.trim() && (
+            <VoucherTicket
+              voucher={door.voucher}
+              senderName={calendar.senderName}
+              shareable={{
+                day,
+                dateLabel: formatDoorShortDate(calendar, day),
+                recipientName: calendar.recipientName,
+                themeId: calendar.theme,
+              }}
+            />
+          )}
 
           {/* Spotify embed or External Link */}
           {door.link?.url?.trim() && (
