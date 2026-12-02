@@ -248,7 +248,7 @@ export function KeepsakePdfPage({ previewMode = false }: { previewMode?: boolean
           <p className="font-serif-display text-xl italic text-[#5f423e]">
             Con todo mi cariño, {calendar.senderName}
           </p>
-          <p className="mt-2 text-xs text-[#9b8479]">Hecho con {BRAND.name} · Código abierto</p>
+          <p className="mt-2 text-xs text-[#9b8479]">Experiencia Digital · Tu Punto Shop (tupuntoshop.com.co)</p>
         </footer>
       </main>
     </div>

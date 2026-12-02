@@ -63,7 +63,7 @@ export function ShareModal({ calendar, storageMode, onUpdatePin, onClose }: Shar
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#b07d3a]">
-              Listo para regalar · 100% gratis
+              Listo para regalar · Tu Punto Shop
             </p>
             <h2 className="font-serif-display mt-0.5 text-2xl font-medium">
               Comparte el calendario de {calendar.recipientName}
@@ -158,7 +158,9 @@ export function ShareModal({ calendar, storageMode, onUpdatePin, onClose }: Shar
                   Escanea para abrir tu regalo
                 </span>
               </div>
-              <p className="mt-3 text-[11px] opacity-60">{BRAND.name}</p>
+              <div className="mt-4 flex justify-center">
+                <img src={BRAND.logoUrl} alt="Tu Punto Shop" className="h-5 w-auto opacity-85 brightness-0 invert" />
+              </div>
             </div>
             <button
               type="button"

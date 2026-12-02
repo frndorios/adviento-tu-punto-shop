@@ -68,8 +68,10 @@ export function DashboardPage() {
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-[#eadbcc] bg-[#fbf6ef]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link to="/" className="font-serif-display text-2xl text-[#2a1014]">
-            {BRAND.shortPrefix} <span className="italic text-[#b3122e]">{BRAND.shortAccent}</span>
+          <Link to="/" className="flex items-center gap-2.5">
+            <img src={BRAND.logoUrl} alt="Tu Punto Shop" className="h-7 w-auto" />
+            <span className="hidden h-4 w-px bg-[#dfd3c4] sm:inline-block" aria-hidden="true" />
+            <span className="hidden font-serif-display text-lg italic text-[#8f1028] sm:inline">Adviento</span>
           </Link>
 
           <div className="flex items-center gap-3">

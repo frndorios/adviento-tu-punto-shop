@@ -186,9 +186,9 @@ export const DAILY_PROMPTS: Record<number, string> = {
   7: 'Te grabé esta nota de voz para que la escuches cuando necesites una sonrisa:',
   8: 'Un lugar al que todavía no hemos ido juntos, pero que ya me imagino recorriendo contigo:',
   9: 'Gracias por haber estado ahí cuando más lo necesitaba este año, sobre todo el día que…',
-  10: 'Una frase, libro o película que me recuerda muchísimo a tu forma de ser:',
+  10: 'Una frase, serie, anime o película que me recuerda muchísimo a tu forma de ser:',
   11: 'Lo primero que pensé la primera vez que nos conocimos (y nunca te lo dije del todo):',
-  12: 'Ya vamos por la mitad de Adviento. Hoy toca un capricho o merienda juntos por mi cuenta:',
+  12: 'Ya vamos por la mitad de Adviento. Hoy toca maratón de nuestra serie o merienda juntos por mi cuenta:',
   13: 'Una anécdota nuestra que siempre me hace reír aunque haya pasado el tiempo:',
   14: 'Lo que más admiro de ti cuando las cosas se ponen difíciles:',
   15: 'Un vídeo corto o recuerdo en movimiento que guardo como un tesoro:',
@@ -225,7 +225,7 @@ export function createHeroDemoCalendar(): AdventCalendar {
       },
       2: {
         day: 2,
-        message: 'Cada vez que suena esta canción me acuerdo de aquel viaje en coche contigo.',
+        message: 'Cada vez que suena esta canción me acuerdo automáticamente de ti. Sube el volumen:',
         link: {
           url: 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT',
           label: 'Escuchar nuestra canción en Spotify',
@@ -234,9 +234,9 @@ export function createHeroDemoCalendar(): AdventCalendar {
       },
       3: {
         day: 3,
-        message: 'Hoy no se cocina. Tú eliges el sitio y yo invito.',
+        message: 'Hoy el plan lo eliges tú: cena, postre o maratón de nuestra serie favorita.',
         voucher: {
-          title: 'Una cena donde tú elijas',
+          title: 'Una noche de cena y maratón donde tú elijas',
           subtitle: 'Canjeable cuando tú quieras',
         },
       },

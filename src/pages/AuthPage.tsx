@@ -59,21 +59,20 @@ export function AuthPage() {
       <div className="mx-auto w-full max-w-md">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#7d625b] hover:text-[#2a1014]"
+          className="inline-flex items-center gap-2 text-sm font-bold text-[#7d625b] hover:text-[#1c1b1b]"
         >
-          <ArrowLeft className="h-4 w-4" /> Volver a {BRAND.name}
+          <ArrowLeft className="h-4 w-4" />
+          <img src={BRAND.logoUrl} alt="Tu Punto Shop" className="h-6 w-auto" />
         </Link>
 
         <div className="mt-6 rounded-[24px] border border-[#ebd9c5] bg-[#fffdf8] p-6 shadow-lg sm:p-8">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b07d3a]">Tu cuenta gratuita</p>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                storageMode === 'supabase' ? 'bg-[#e8f3ec] text-[#1f5a43]' : 'bg-[#fff4dc] text-[#7a5310]'
-              }`}
-            >
-              {storageMode === 'supabase' ? 'Nube Supabase' : 'Modo Local (Demo)'}
-            </span>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b07d3a]">Tu espacio personal</p>
+            {storageMode === 'local' && (
+              <span className="rounded-full bg-[#fff4dc] px-2.5 py-0.5 text-[10px] font-bold text-[#7a5310]">
+                Modo Local (Demo)
+              </span>
+            )}
           </div>
 
           <h1 className="font-serif-display mt-2 text-3xl font-medium">
@@ -167,7 +166,7 @@ export function AuthPage() {
                 : tab === 'login'
                   ? 'Entrar a mis calendarios'
                   : tab === 'signup'
-                    ? 'Crear cuenta gratis'
+                    ? 'Crear mi cuenta'
                     : 'Enviar enlace mágico'}
             </button>
           </form>
