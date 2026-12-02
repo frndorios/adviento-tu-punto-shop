@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { Lock, Mic, Music, Play, Sparkles, Ticket, FileText } from 'lucide-react'
 import type { AdventCalendar, DoorContent } from '../types/advent'
@@ -6,6 +6,7 @@ import { isDoorFilled, isDoorUnlocked, formatDoorShortDate } from '../types/adve
 import { BENTO_LAYOUT, THEMES, type BentoTileSpec } from '../data/themes'
 import { useResolvedMediaUrl } from '../services/mediaDb'
 import { parseSpotifyEmbedUrl } from '../services/embedHelpers'
+import { playDoorOpenChime, playLockedTap } from '../services/soundEffects'
 
 interface CalendarBentoGridProps {
   calendar: AdventCalendar
@@ -122,6 +123,7 @@ function DoorTile({
   opened,
   forceUnlockAll,
   highlightRole,
+  opening,
   shaking,
   onClick,
 }: {
@@ -130,8 +132,9 @@ function DoorTile({
   opened: boolean
   forceUnlockAll?: boolean
   highlightRole: 'ready' | 'upcoming' | null
+  opening: boolean
   shaking: boolean
-  onClick: () => void
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void
 }) {
   const theme = THEMES[calendar.theme] ?? THEMES.burgundy
   const variant = theme.doorVariants[spec.variantIndex]
@@ -168,10 +171,28 @@ function DoorTile({
         isStar ? 'col-span-2 min-h-[140px] md:col-span-3' : 'min-h-[96px] sm:min-h-[108px]',
         'lg:[grid-column:var(--col-start)/span_var(--col-span)] lg:[grid-row:var(--row-start)/span_var(--row-span)] lg:min-h-0',
         unlocked ? 'cursor-pointer hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]' : 'cursor-not-allowed opacity-92',
-        isHighlightedNext ? 'z-20 animate-next-door' : isToday && unlocked && !opened ? 'animate-glow-pulse' : '',
+        opening
+          ? 'z-30'
+          : isHighlightedNext
+            ? 'z-20 animate-next-door'
+            : isToday && unlocked && !opened
+              ? 'animate-glow-pulse'
+              : '',
         shaking ? 'animate-shake' : '',
       ].join(' ')}
     >
+      {/* Golden inner light revealed behind the swinging 3D door */}
+      {opening && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-[14px]"
+          style={{
+            background: 'radial-gradient(circle at 50% 50%, #fff7d6 0%, #fecd65 55%, #b8893d 100%)',
+          }}
+        />
+      )}
+
+      <div className={`h-full w-full ${opening ? 'animate-door-swing' : ''}`}>
       {opened && filled ? (
         <div
           className="relative h-full w-full rounded-[14px] p-[2px]"
@@ -331,6 +352,7 @@ function DoorTile({
           </span>
         </div>
       )}
+      </div>
     </button>
   )
 }
@@ -343,7 +365,9 @@ export function CalendarBentoGrid({
   onOpenDoor,
 }: CalendarBentoGridProps) {
   const [shakingDay, setShakingDay] = useState<number | null>(null)
+  const [openingDay, setOpeningDay] = useState<number | null>(null)
   const [lockedToast, setLockedToast] = useState<string | null>(null)
+  const openingTimerRef = useRef<number | null>(null)
   const openedSet = new Set(openedDays)
 
   // Determine the single protagonist door to gently pulse so the recipient spots it immediately:
@@ -382,9 +406,11 @@ export function CalendarBentoGrid({
     }
   }
 
-  const handleTileClick = (day: number) => {
+  const handleTileClick = (day: number, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (openingDay !== null) return
     const status = isDoorUnlocked(calendar, day, { forceUnlockAll })
     if (!status.unlocked) {
+      playLockedTap()
       setShakingDay(day)
       const dayLabel = formatDoorShortDate(calendar, day)
       setLockedToast(
@@ -395,15 +421,45 @@ export function CalendarBentoGrid({
       return
     }
 
-    if (day === 24) {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const originX = (rect.left + rect.width / 2) / window.innerWidth
+    const originY = (rect.top + rect.height / 2) / window.innerHeight
+    const isStar = day === 24
+
+    playDoorOpenChime(isStar)
+
+    if (isStar) {
       confetti({
-        particleCount: 110,
-        spread: 85,
-        origin: { y: 0.6 },
+        particleCount: 120,
+        spread: 90,
+        origin: { x: originX, y: originY },
         colors: ['#fecd65', '#b3122e', '#ffffff', '#e6c27a', '#2c8a57'],
       })
+    } else {
+      // Subtle golden sparkle burst right from the opened gift box
+      confetti({
+        particleCount: 28,
+        spread: 58,
+        startVelocity: 24,
+        scalar: 0.78,
+        ticks: 95,
+        origin: { x: originX, y: originY },
+        colors: ['#fecd65', '#fff4cc', '#e6c27a', '#ffffff'],
+      })
     }
-    onOpenDoor(day)
+
+    // If already opened before, open modal right away; if first swing, play 3D door swing!
+    if (openedSet.has(day)) {
+      onOpenDoor(day)
+      return
+    }
+
+    setOpeningDay(day)
+    if (openingTimerRef.current) window.clearTimeout(openingTimerRef.current)
+    openingTimerRef.current = window.setTimeout(() => {
+      setOpeningDay(null)
+      onOpenDoor(day)
+    }, 340)
   }
 
   return (
@@ -422,8 +478,9 @@ export function CalendarBentoGrid({
             opened={openedSet.has(spec.day)}
             forceUnlockAll={forceUnlockAll}
             highlightRole={spec.day === highlightedDay ? highlightKind : null}
+            opening={openingDay === spec.day}
             shaking={shakingDay === spec.day}
-            onClick={() => handleTileClick(spec.day)}
+            onClick={(e) => handleTileClick(spec.day, e)}
           />
         ))}
       </div>

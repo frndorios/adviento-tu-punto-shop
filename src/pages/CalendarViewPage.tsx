@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Lock, RotateCcw, Unlock } from 'lucide-react'
+import confetti from 'canvas-confetti'
+import { ArrowLeft, BookOpen, Lock, RotateCcw, Unlock, Volume2, VolumeX } from 'lucide-react'
 import type { AdventCalendar } from '../types/advent'
 import { isDoorUnlocked } from '../types/advent'
 import { THEMES } from '../data/themes'
 import * as repo from '../services/repository'
+import { isSoundMuted, playUnwrapChime, setSoundMuted } from '../services/soundEffects'
 import { Snowfall } from '../components/Snowfall'
 import { WrapperArt } from '../components/WrapperArt'
 import { CalendarBentoGrid } from '../components/CalendarBentoGrid'
@@ -19,12 +21,38 @@ export function CalendarViewPage({ previewMode = false }: CalendarViewPageProps)
   const [calendar, setCalendar] = useState<AdventCalendar | null>(null)
   const [loading, setLoading] = useState(true)
   const [unwrapped, setUnwrapped] = useState(false)
+  const [unwrapping, setUnwrapping] = useState(false)
+  const [muted, setMuted] = useState(() => isSoundMuted())
   const [activeDay, setActiveDay] = useState<number | null>(null)
   const [openedDays, setOpenedDays] = useState<number[]>([])
   const [forceUnlockAll, setForceUnlockAll] = useState(previewMode)
   const [pinEntry, setPinEntry] = useState('')
   const [pinUnlocked, setPinUnlocked] = useState(false)
   const [pinError, setPinError] = useState(false)
+
+  const toggleSound = () => {
+    const next = !muted
+    setMuted(next)
+    setSoundMuted(next)
+  }
+
+  const handleUnwrap = () => {
+    if (unwrapping) return
+    playUnwrapChime()
+    confetti({
+      particleCount: 55,
+      spread: 75,
+      startVelocity: 28,
+      scalar: 0.85,
+      origin: { y: 0.55 },
+      colors: ['#fecd65', '#fff4cc', '#e6c27a', '#ffffff'],
+    })
+    setUnwrapping(true)
+    window.setTimeout(() => {
+      setUnwrapped(true)
+      setUnwrapping(false)
+    }, 380)
+  }
 
   useEffect(() => {
     let mounted = true
@@ -88,6 +116,19 @@ export function CalendarViewPage({ previewMode = false }: CalendarViewPageProps)
       style={{ background: theme.bgDarkRadial, color: theme.textOnDark }}
     >
       <Snowfall enabled={calendar.snowfall} />
+
+      {/* Subtle Sound Toggle Button (top-right, below preview bar if in preview) */}
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+        title={muted ? 'Activar sonido de campanillas' : 'Silenciar sonido'}
+        className={`fixed right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/30 text-[#f9f8f6] shadow-md backdrop-blur-md transition hover:bg-black/50 ${
+          previewMode ? 'top-14' : 'top-4'
+        }`}
+      >
+        {muted ? <VolumeX className="h-4 w-4 opacity-75" /> : <Volume2 className="h-4 w-4 text-[#fecd65]" />}
+      </button>
 
       {/* Creator Preview Top Bar */}
       {previewMode && (
@@ -160,7 +201,11 @@ export function CalendarViewPage({ previewMode = false }: CalendarViewPageProps)
         </main>
       ) : !unwrapped ? (
         /* STEP 1: UNWRAP SCREEN (Envoltorio) */
-        <main className="relative z-20 flex flex-1 flex-col items-center justify-center px-5 py-12 text-center">
+        <main
+          className={`relative z-20 flex flex-1 flex-col items-center justify-center px-5 py-12 text-center ${
+            unwrapping ? 'animate-unwrap-burst' : ''
+          }`}
+        >
           <p className="text-sm font-medium tracking-wide" style={{ color: theme.mutedOnDark }}>
             Alguien ha preparado algo para ti
           </p>
@@ -184,8 +229,9 @@ export function CalendarViewPage({ previewMode = false }: CalendarViewPageProps)
 
           <button
             type="button"
-            onClick={() => setUnwrapped(true)}
-            className="mt-8 rounded-full px-9 py-4 text-base font-extrabold shadow-xl transition hover:scale-105 hover:bg-white"
+            disabled={unwrapping}
+            onClick={handleUnwrap}
+            className="mt-8 rounded-full px-9 py-4 text-base font-extrabold shadow-xl transition hover:scale-105 hover:bg-white disabled:opacity-75"
             style={{ backgroundColor: theme.cream, color: theme.bgDark }}
           >
             Abrir mi regalo
